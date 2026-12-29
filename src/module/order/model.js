@@ -29,6 +29,19 @@ const JOIN_PEOPLE = [
   }),
 ];
 
+const JOIN_REVIEW = [
+  {
+    $lookup: {
+      from: "reviews",
+      localField: "_id",
+      foreignField: "orderId",
+      pipeline: [{ $project: { rating: 1, comment: 1, createdAt: 1, isDeleted: 1 } }],
+      as: "review",
+    },
+  },
+  { $set: { review: { $first: "$review" } } },
+];
+
 export async function createOrderInDB(data) {
   const now = new Date();
   const order = {
@@ -47,7 +60,7 @@ export function getOrderFromDB(filter) {
 
 export async function getOrderDetailsFromDB(_id) {
   const [order] = await orderCollection()
-    .aggregate([{ $match: { _id } }, ...JOIN_PEOPLE])
+    .aggregate([{ $match: { _id } }, ...JOIN_PEOPLE, ...JOIN_REVIEW])
     .toArray();
   return order ?? null;
 }
@@ -61,6 +74,7 @@ export async function findOrdersInDB(filter, { skip, limit }) {
         { $skip: skip },
         { $limit: limit },
         ...JOIN_PEOPLE,
+        ...JOIN_REVIEW,
       ])
       .toArray(),
     orderCollection().countDocuments(filter),
