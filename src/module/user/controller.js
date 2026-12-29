@@ -7,6 +7,7 @@ import {
 } from "../../utils/query.js";
 import { toObjectId, validateBody } from "../../utils/validate.js";
 import { setSellerListingsHiddenInDB } from "../listing/model.js";
+import { decideApplicationInDB } from "../sellerApplication/model.js";
 import { findUsersInDB, getUserByIdFromDB, updateUserInDB } from "./model.js";
 
 const PROFILE_SCHEMA = {
@@ -86,7 +87,7 @@ export async function setBanStatus(req, res) {
     }
     throw new AppError(404, "User not found");
   }
-  await setSellerListingsHiddenInDB(id, isBanned);
+  await setSellerListingsHiddenInDB(id, isBanned || user.sellerStatus !== "approved");
   res.json({
     success: true,
     message: isBanned ? "User banned" : "User unbanned",
@@ -107,5 +108,9 @@ export async function promoteToSeller(req, res) {
     }
     throw new AppError(404, "User not found");
   }
+  await decideApplicationInDB(
+    { userId: id },
+    { status: "approved", reviewedBy: req.user._id }
+  );
   res.json({ success: true, message: "User promoted to seller", data: user });
 }
