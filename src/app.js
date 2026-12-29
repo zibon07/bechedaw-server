@@ -4,6 +4,7 @@ import { getClientUrl } from "./config/clientUrl.js";
 import { databaseMiddleware } from "./middleware/databaseMiddleware.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 import { generalLimiter } from "./middleware/rateLimiter.js";
+import userRoutes from "./module/user/route.js";
 
 const app = express();
 
@@ -24,6 +25,8 @@ app.use(databaseMiddleware);
 app.get("/health", (_req, res) => {
   res.json({ success: true, status: "ok", database: "connected" });
 });
+
+app.use("/users", userRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
