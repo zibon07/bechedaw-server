@@ -4,6 +4,7 @@ import { getClientUrl } from "./config/clientUrl.js";
 import { databaseMiddleware } from "./middleware/databaseMiddleware.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 import { generalLimiter } from "./middleware/rateLimiter.js";
+import analyticsRoutes from "./module/analytics/route.js";
 import categoryRoutes from "./module/category/route.js";
 import listingRoutes from "./module/listing/route.js";
 import notificationRoutes from "./module/notification/route.js";
@@ -43,6 +44,7 @@ app.use("/wishlist", wishlistRoutes);
 app.use("/orders", orderRoutes);
 app.use("/payments", paymentRoutes);
 app.use("/reviews", reviewRoutes);
+app.use("/analytics", analyticsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
