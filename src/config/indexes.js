@@ -50,6 +50,12 @@ const INDEXES = {
     },
   ],
   notifications: [{ key: { userId: 1, createdAt: -1 } }],
+  conversations: [
+    { key: { listingId: 1, buyerId: 1 }, unique: true },
+    { key: { buyerId: 1, lastMessageAt: -1 } },
+    { key: { sellerId: 1, lastMessageAt: -1 } },
+  ],
+  messages: [{ key: { conversationId: 1, createdAt: -1 } }],
 };
 
 // BetterAuth also creates a unique email index. If it got there first, the same

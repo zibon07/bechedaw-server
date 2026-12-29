@@ -24,3 +24,11 @@ export const assistantLimiter = createLimiter(
   "You have sent many messages. Please wait a few minutes and try again.",
   { keyGenerator: (req) => String(req.user._id) }
 );
+
+// Counted per account. Runs after verifyToken.
+export const messageLimiter = createLimiter(
+  1,
+  20,
+  "You are sending messages too quickly. Please wait a moment.",
+  { keyGenerator: (req) => String(req.user._id) }
+);

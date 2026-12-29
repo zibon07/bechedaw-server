@@ -19,6 +19,15 @@ export function createNotificationsInDB(userIds, data) {
   );
 }
 
+// Renews the person's notification with this link, or adds it.
+export function replaceNotificationInDB(userId, link, data) {
+  return notificationCollection().updateOne(
+    { userId, link },
+    { $set: { ...data, isRead: false, createdAt: new Date() } },
+    { upsert: true }
+  );
+}
+
 export async function findNotificationsInDB(userId, { skip, limit }) {
   const [notifications, total, unread] = await Promise.all([
     notificationCollection()
