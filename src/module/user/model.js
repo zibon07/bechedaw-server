@@ -1,4 +1,5 @@
 import { getDB } from "../../config/db.js";
+import { escapeRegex } from "../../utils/query.js";
 
 // Accounts are created by BetterAuth in the client; passwords live in its
 // separate "account" collection and never pass through this API.
@@ -21,6 +22,16 @@ export async function findUsersInDB(filter, { skip, limit }) {
     userCollection().countDocuments(filter),
   ]);
   return { users, total };
+}
+
+// Finds people by name or email, for searching their orders and payments.
+export async function findUserIdsInDB(search) {
+  const pattern = { $regex: escapeRegex(search), $options: "i" };
+  const users = await userCollection()
+    .find({ $or: [{ name: pattern }, { email: pattern }] }, { projection: { _id: 1 } })
+    .limit(200)
+    .toArray();
+  return users.map((user) => user._id);
 }
 
 // "conditions" lets callers update only if the user is still in the expected

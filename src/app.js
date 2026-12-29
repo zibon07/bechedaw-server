@@ -7,6 +7,7 @@ import { generalLimiter } from "./middleware/rateLimiter.js";
 import categoryRoutes from "./module/category/route.js";
 import listingRoutes from "./module/listing/route.js";
 import notificationRoutes from "./module/notification/route.js";
+import orderRoutes from "./module/order/route.js";
 import sellerApplicationRoutes from "./module/sellerApplication/route.js";
 import userRoutes from "./module/user/route.js";
 import wishlistRoutes from "./module/wishlist/route.js";
@@ -37,6 +38,7 @@ app.use("/listings", listingRoutes);
 app.use("/seller-applications", sellerApplicationRoutes);
 app.use("/notifications", notificationRoutes);
 app.use("/wishlist", wishlistRoutes);
+app.use("/orders", orderRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
