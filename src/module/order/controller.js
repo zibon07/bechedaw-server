@@ -3,6 +3,7 @@ import { notify } from "../../utils/notify.js";
 import { getPagination, paginationMeta, queryString } from "../../utils/query.js";
 import { toObjectId, validateBody } from "../../utils/validate.js";
 import { getPublicListingFromDB } from "../listing/model.js";
+import { closeCheckout } from "../payment/service.js";
 import { findUserIdsInDB } from "../user/model.js";
 import {
   createOrderInDB,
@@ -181,6 +182,12 @@ async function throwOrderConflict(filter, message) {
 
 export async function cancelOrder(req, res) {
   const owned = { _id: toObjectId(req.params.id, "order ID"), buyerId: req.user._id };
+  const current = await getOrderFromDB(owned);
+  if (!current) throw new AppError(404, "Order not found");
+
+  // The payment page must be closed first, or the buyer could still pay there.
+  if (current.status === "pending") await closeCheckout(current);
+
   const order = await updateOrderInDB(
     { ...owned, status: "pending", paymentStatus: { $in: ["unpaid", "failed"] } },
     { status: "cancelled" }
