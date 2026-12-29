@@ -131,7 +131,7 @@ export async function resolveRefund(req, res) {
         decision === "approved"
           ? `Your payment for "${order.listing.title}" was refunded.${reason}`
           : `Your refund request for "${order.listing.title}" was declined.${reason}`,
-      link: `/dashboard/user/orders/${order._id}`,
+      link: `/dashboard/orders/${order._id}`,
     }),
     notify(order.sellerId, {
       title: decision === "approved" ? "Order refunded" : "Refund request declined",

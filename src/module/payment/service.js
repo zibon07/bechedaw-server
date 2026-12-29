@@ -252,7 +252,7 @@ async function settlePayment(payment, session) {
     notify(order.buyerId, {
       title: "Payment successful",
       message: `Your order for "${order.listing.title}" is confirmed.`,
-      link: `/dashboard/user/orders/${order._id}`,
+      link: `/dashboard/orders/${order._id}`,
     }),
     notify(order.sellerId, {
       title: "New order",
@@ -295,7 +295,7 @@ async function refundUnavailableItem(payment, gatewayResponse) {
     await notify(order.buyerId, {
       title: "Payment refunded",
       message: `"${order.listing.title}" was no longer available, so your payment was refunded.`,
-      link: `/dashboard/user/orders/${order._id}`,
+      link: `/dashboard/orders/${order._id}`,
     });
   }
 }

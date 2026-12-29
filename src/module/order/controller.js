@@ -218,7 +218,7 @@ export async function shipOrder(req, res) {
   await notify(order.buyerId, {
     title: "Order shipped",
     message: `"${order.listing.title}" is on its way to you.`,
-    link: `/dashboard/user/orders/${order._id}`,
+    link: `/dashboard/orders/${order._id}`,
   });
   res.json({ success: true, message: "Order marked as shipped", data: order });
 }
@@ -239,7 +239,7 @@ export async function deliverOrder(req, res) {
   await notify(byBuyer ? order.sellerId : order.buyerId, {
     title: "Order delivered",
     message: `"${order.listing.title}" was marked as delivered.`,
-    link: byBuyer ? "/dashboard/seller/sales" : `/dashboard/user/orders/${order._id}`,
+    link: byBuyer ? "/dashboard/seller/sales" : `/dashboard/orders/${order._id}`,
   });
   res.json({ success: true, message: "Order marked as delivered", data: order });
 }
