@@ -142,6 +142,14 @@ export async function getAllOrders(req, res) {
   if (/^[0-9a-fA-F]{24}$/.test(search)) {
     const id = toObjectId(search);
     filter.$or = [{ _id: id }, { buyerId: id }, { sellerId: id }];
+  } else if (/^#[0-9a-fA-F]{8}$/.test(search)) {
+    // The short order number shown on receipts is the end of the order ID.
+    filter.$expr = {
+      $regexMatch: {
+        input: { $toString: "$_id" },
+        regex: `${search.slice(1).toLowerCase()}$`,
+      },
+    };
   } else if (search) {
     const userIds = await findUserIdsInDB(search);
     filter.$or = [{ buyerId: { $in: userIds } }, { sellerId: { $in: userIds } }];
