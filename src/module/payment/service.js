@@ -73,7 +73,7 @@ function createSession({ order, listing, buyer, payment, expiresAt }) {
           buyerId: String(buyer._id),
           sellerId: String(order.sellerId),
           buyerEmail: buyer.email,
-          title: listing.title,
+          productTitle: listing.title,
           amount: String(payment.amount),
           currency: CURRENCY,
         },

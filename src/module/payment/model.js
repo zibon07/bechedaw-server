@@ -4,7 +4,7 @@ function paymentCollection() {
   return getDB().collection("payments");
 }
 
-const JOIN_BUYER = [
+const JOIN_PEOPLE = [
   {
     $lookup: {
       from: "users",
@@ -14,7 +14,16 @@ const JOIN_BUYER = [
       as: "buyer",
     },
   },
-  { $set: { buyer: { $first: "$buyer" } } },
+  {
+    $lookup: {
+      from: "users",
+      localField: "sellerId",
+      foreignField: "_id",
+      pipeline: [{ $project: { name: 1, businessName: 1 } }],
+      as: "seller",
+    },
+  },
+  { $set: { buyer: { $first: "$buyer" }, seller: { $first: "$seller" } } },
   // The session link is only for the buyer who is checking out.
   { $unset: ["sessionId", "sessionUrl", "gatewayResponse", "attempt"] },
 ];
@@ -71,7 +80,7 @@ export async function findPaymentsInDB(filter, { skip, limit }) {
         { $sort: { createdAt: -1, _id: -1 } },
         { $skip: skip },
         { $limit: limit },
-        ...JOIN_BUYER,
+        ...JOIN_PEOPLE,
       ])
       .toArray(),
     paymentCollection().countDocuments(filter),
