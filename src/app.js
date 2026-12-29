@@ -1,8 +1,17 @@
+import cors from "cors";
 import express from "express";
+import { getClientUrl } from "./config/clientUrl.js";
 import { databaseMiddleware } from "./middleware/databaseMiddleware.js";
+import { errorHandler, notFound } from "./middleware/errorHandler.js";
+import { generalLimiter } from "./middleware/rateLimiter.js";
 
 const app = express();
 
+// Behind a hosting proxy, the visitor's real IP is in X-Forwarded-For.
+if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
+
+app.use(cors({ origin: getClientUrl() }));
+app.use(generalLimiter);
 app.use(express.json({ limit: "100kb" }));
 
 app.get("/", (_req, res) => {
@@ -15,5 +24,8 @@ app.use(databaseMiddleware);
 app.get("/health", (_req, res) => {
   res.json({ success: true, status: "ok", database: "connected" });
 });
+
+app.use(notFound);
+app.use(errorHandler);
 
 export default app;
