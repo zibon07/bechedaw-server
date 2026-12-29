@@ -35,6 +35,10 @@ export function countUsersByRoleInDB() {
   return countBy("users", "role");
 }
 
+export function countSellersByStatusInDB() {
+  return countBy("users", "sellerStatus", { role: "seller" });
+}
+
 export function countApplicationsByStatusInDB() {
   return countBy("sellerApplications", "status");
 }

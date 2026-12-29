@@ -5,6 +5,7 @@ import {
   countApplicationsByStatusInDB,
   countListingsByStatusInDB,
   countOrdersByStatusInDB,
+  countSellersByStatusInDB,
   countUsersByRoleInDB,
   getMonthlyApplicationsFromDB,
   getMonthlyListingsFromDB,
@@ -30,6 +31,9 @@ function getTrendPeriod() {
   const since = new Date(firstDay(1 - TREND_MONTHS).getTime() - DHAKA_OFFSET_MS);
   return { months, since };
 }
+
+const sumCounts = (counts) =>
+  Object.values(counts).reduce((total, count) => total + count, 0);
 
 // Months without activity are missing from the results, so zeros are filled in.
 function fillMonths(months, emptyValues, ...results) {
@@ -84,6 +88,7 @@ export async function getSellerOverview(req, res) {
     success: true,
     data: {
       listings,
+      totalListings: sumCounts(listings),
       orders,
       totalOrders: totals.orders,
       revenue: totals.revenue,
@@ -99,6 +104,7 @@ export async function getAdminOverview(_req, res) {
   const { months, since } = getTrendPeriod();
   const [
     users,
+    sellers,
     listings,
     orders,
     totals,
@@ -110,6 +116,7 @@ export async function getAdminOverview(_req, res) {
     topSellers,
   ] = await Promise.all([
     countUsersByRoleInDB(),
+    countSellersByStatusInDB(),
     countListingsByStatusInDB(),
     countOrdersByStatusInDB(),
     getOrderTotalsFromDB(),
@@ -125,7 +132,10 @@ export async function getAdminOverview(_req, res) {
     success: true,
     data: {
       users,
+      totalUsers: sumCounts(users),
+      sellers,
       listings,
+      totalListings: sumCounts(listings),
       orders,
       applications,
       totalOrders: totals.orders,
