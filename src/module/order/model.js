@@ -42,6 +42,19 @@ const JOIN_REVIEW = [
   { $set: { review: { $first: "$review" } } },
 ];
 
+const JOIN_PAYMENT = [
+  {
+    $lookup: {
+      from: "payments",
+      localField: "_id",
+      foreignField: "orderId",
+      pipeline: [{ $project: { transactionId: 1, method: 1, status: 1 } }],
+      as: "payment",
+    },
+  },
+  { $set: { payment: { $first: "$payment" } } },
+];
+
 export async function createOrderInDB(data) {
   const now = new Date();
   const order = {
@@ -60,7 +73,7 @@ export function getOrderFromDB(filter) {
 
 export async function getOrderDetailsFromDB(_id) {
   const [order] = await orderCollection()
-    .aggregate([{ $match: { _id } }, ...JOIN_PEOPLE, ...JOIN_REVIEW])
+    .aggregate([{ $match: { _id } }, ...JOIN_PEOPLE, ...JOIN_REVIEW, ...JOIN_PAYMENT])
     .toArray();
   return order ?? null;
 }
