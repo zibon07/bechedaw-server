@@ -1,5 +1,5 @@
 import { AppError } from "../../utils/AppError.js";
-import { notify } from "../../utils/notify.js";
+import { notify, notifyMany } from "../../utils/notify.js";
 import {
   escapeRegex,
   getPagination,
@@ -9,13 +9,16 @@ import {
 } from "../../utils/query.js";
 import { toObjectId, validateBody } from "../../utils/validate.js";
 import { getCategoryByIdFromDB } from "../category/model.js";
+import { findUserIdsWhoSavedInDB } from "../wishlist/model.js";
 import {
   addListingViewInDB,
   createListingInDB,
+  editListingInDB,
   findListingsInDB,
   findPublicListingsInDB,
   getListingFromDB,
   getPublicListingFromDB,
+  takeLastApprovedPriceInDB,
   updateListingInDB,
 } from "./model.js";
 
@@ -129,6 +132,26 @@ async function throwListingConflict(_id, message) {
   throw new AppError(404, "Listing not found");
 }
 
+const taka = new Intl.NumberFormat("en-IN");
+
+// Tells everyone who saved the item. A failure is logged, because the approval
+// itself has already succeeded.
+async function announcePriceDrop({ _id, title, price, sellerId, isHidden }) {
+  try {
+    const oldPrice = await takeLastApprovedPriceInDB(_id);
+    if (isHidden || oldPrice === null || price >= oldPrice) return;
+
+    const userIds = await findUserIdsWhoSavedInDB(_id, sellerId);
+    await notifyMany(userIds, {
+      title: "Price drop on a saved item",
+      message: `"${title}" is now ৳${taka.format(price)}, down from ৳${taka.format(oldPrice)}.`,
+      link: `/listings/${_id}`,
+    });
+  } catch (error) {
+    console.error("Could not announce a price drop:", error.message);
+  }
+}
+
 export async function reviewListing(req, res) {
   const _id = toObjectId(req.params.id, "listing ID");
   const { status, reason } = validateBody(req.body, {
@@ -153,6 +176,7 @@ export async function reviewListing(req, res) {
         : `"${listing.title}" was not approved.${reason ? ` Reason: ${reason}` : ""}`,
     link: "/dashboard/seller/listings",
   });
+  if (status === "approved") await announcePriceDrop(listing);
   res.json({ success: true, message: `Listing ${status}`, data: listing });
 }
 
@@ -228,7 +252,7 @@ export async function updateMyListing(req, res) {
   if (data.categoryId) await assertActiveCategory(data.categoryId);
 
   // Edits go back to review; otherwise approved content could be swapped out.
-  const listing = await updateListingInDB(
+  const listing = await editListingInDB(
     { ...owned, status: { $ne: "sold" } },
     { ...data, status: "pending", isFeatured: false }
   );

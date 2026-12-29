@@ -12,6 +12,13 @@ export function createNotificationInDB(data) {
   });
 }
 
+export function createNotificationsInDB(userIds, data) {
+  const createdAt = new Date();
+  return notificationCollection().insertMany(
+    userIds.map((userId) => ({ userId, ...data, isRead: false, createdAt }))
+  );
+}
+
 export async function findNotificationsInDB(userId, { skip, limit }) {
   const [notifications, total, unread] = await Promise.all([
     notificationCollection()

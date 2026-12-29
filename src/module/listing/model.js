@@ -39,6 +39,14 @@ const PUBLIC = { ...NOT_DELETED, status: "approved", isHidden: { $ne: true } };
 // Links to other people's orders stay on the server.
 const HIDE_ORDER_IDS = { $unset: ["reservedOrderId", "soldOrderId"] };
 
+const literal = ($literal) => ({ $literal });
+
+function mapValues(object, change) {
+  return Object.fromEntries(
+    Object.entries(object).map(([key, value]) => [key, change(value)])
+  );
+}
+
 function listingCollection() {
   return getDB().collection("listings");
 }
@@ -113,6 +121,37 @@ export function updateListingInDB(filter, data) {
     { $set: { ...data, updatedAt: new Date() } },
     { returnDocument: "after" }
   );
+}
+
+// A seller's edit. The price buyers last saw is kept until the new version is
+// approved, so a price drop can be announced then.
+export function editListingInDB(filter, data) {
+  return listingCollection().findOneAndUpdate(
+    { ...filter, ...NOT_DELETED },
+    [
+      {
+        $set: {
+          lastApprovedPrice: {
+            $cond: [{ $eq: ["$status", "approved"] }, "$price", "$lastApprovedPrice"],
+          },
+        },
+      },
+      // $literal stops text such as "$100 phone" from being read as a field name.
+      { $set: { ...mapValues(data, literal), updatedAt: "$$NOW" } },
+    ],
+    { returnDocument: "after" }
+  );
+}
+
+// Returns the price before the last edit and forgets it, so that each approval
+// announces a change only once.
+export async function takeLastApprovedPriceInDB(_id) {
+  const listing = await listingCollection().findOneAndUpdate(
+    { _id, status: "approved", lastApprovedPrice: { $exists: true } },
+    { $unset: { lastApprovedPrice: "" } },
+    { returnDocument: "before" }
+  );
+  return listing?.lastApprovedPrice ?? null;
 }
 
 // Holds an item for one order while its buyer is on the payment page. Returns

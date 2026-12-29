@@ -16,7 +16,7 @@ REST API for Bechedaw.com, a community marketplace for buying and selling pre-ow
 - One review per delivered order, with seller ratings
 - Dashboard analytics built with MongoDB aggregation
 - Bechedaw Assistant: Google Gemini searching only approved listings, with login and message limits
-- Notifications and wishlist
+- Notifications and wishlist, with an alert when a saved item gets cheaper
 
 ## Run locally
 

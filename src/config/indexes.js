@@ -4,6 +4,7 @@ const INDEXES = {
   users: [
     { key: { email: 1 }, unique: true },
     { key: { role: 1, sellerStatus: 1 } },
+    { key: { wishlist: 1 } },
   ],
   categories: [
     {
