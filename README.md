@@ -57,3 +57,7 @@ scripts/           demo data
 ## npm packages
 
 express, mongodb, jose, stripe, @google/genai, cors, dotenv, express-rate-limit, nodemon, eslint
+
+## Deployment
+
+Hosted on Vercel. Every push to `main` is deployed automatically. Set the variables from `.env.example` in the Vercel project, with `CLIENT_URL` as the website address.
