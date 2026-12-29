@@ -1,11 +1,20 @@
 import { AppError } from "../../utils/AppError.js";
-import { getPagination, paginationMeta } from "../../utils/query.js";
+import {
+  escapeRegex,
+  getPagination,
+  paginationMeta,
+  queryNumber,
+  queryString,
+} from "../../utils/query.js";
 import { toObjectId, validateBody } from "../../utils/validate.js";
 import { getCategoryByIdFromDB } from "../category/model.js";
 import {
+  addListingViewInDB,
   createListingInDB,
   findListingsInDB,
+  findPublicListingsInDB,
   getListingFromDB,
+  getPublicListingFromDB,
   updateListingInDB,
 } from "./model.js";
 
@@ -21,6 +30,76 @@ const LISTING_SCHEMA = {
   condition: { type: "enum", label: "Condition", values: CONDITIONS },
   location: { type: "string", label: "Location", min: 2, max: 80 },
 };
+
+// _id breaks ties so pages never repeat or skip a listing.
+const SORTS = {
+  newest: { createdAt: -1, _id: -1 },
+  "price-asc": { price: 1, _id: -1 },
+  "price-desc": { price: -1, _id: -1 },
+  popular: { views: -1, _id: -1 },
+};
+
+function getSort(query) {
+  return Object.hasOwn(SORTS, query.sort) ? SORTS[query.sort] : SORTS.newest;
+}
+
+function buildListingFilter(query) {
+  const filter = {};
+
+  // Every word must appear in the title or the description, in any order.
+  const words = queryString(query.search).split(/\s+/).filter(Boolean).slice(0, 8);
+  if (words.length) {
+    filter.$and = words.map((word) => {
+      const pattern = { $regex: escapeRegex(word), $options: "i" };
+      return { $or: [{ title: pattern }, { description: pattern }] };
+    });
+  }
+
+  const category = queryString(query.category);
+  if (category) filter.categoryId = toObjectId(category, "category");
+
+  const minPrice = queryNumber(query.minPrice);
+  const maxPrice = queryNumber(query.maxPrice);
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    filter.price = {
+      ...(minPrice !== undefined && { $gte: minPrice }),
+      ...(maxPrice !== undefined && { $lte: maxPrice }),
+    };
+  }
+
+  const conditions = queryString(query.condition)
+    .split(",")
+    .filter((condition) => CONDITIONS.includes(condition));
+  if (conditions.length) filter.condition = { $in: conditions };
+
+  const location = queryString(query.location);
+  if (location) filter.location = { $regex: escapeRegex(location), $options: "i" };
+
+  return filter;
+}
+
+export async function getListings(req, res) {
+  const pagination = getPagination(req.query, { defaultLimit: 12, maxLimit: 48 });
+  const filter = buildListingFilter(req.query);
+  if (req.query.featured === "true") filter.isFeatured = true;
+
+  const { listings, total } = await findPublicListingsInDB(filter, {
+    ...pagination,
+    sort: getSort(req.query),
+  });
+  res.json({ success: true, data: listings, meta: paginationMeta(pagination, total) });
+}
+
+export async function getListingById(req, res) {
+  const listing = await getPublicListingFromDB(toObjectId(req.params.id, "listing ID"));
+  if (!listing) throw new AppError(404, "This listing is no longer available");
+  res.json({ success: true, data: listing });
+}
+
+export async function addListingView(req, res) {
+  await addListingViewInDB(toObjectId(req.params.id, "listing ID"));
+  res.status(204).end();
+}
 
 async function assertActiveCategory(categoryId) {
   const category = await getCategoryByIdFromDB(categoryId);

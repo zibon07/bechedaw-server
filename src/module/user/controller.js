@@ -6,6 +6,7 @@ import {
   queryString,
 } from "../../utils/query.js";
 import { toObjectId, validateBody } from "../../utils/validate.js";
+import { setSellerListingsHiddenInDB } from "../listing/model.js";
 import { findUsersInDB, getUserByIdFromDB, updateUserInDB } from "./model.js";
 
 const PROFILE_SCHEMA = {
@@ -85,6 +86,7 @@ export async function setBanStatus(req, res) {
     }
     throw new AppError(404, "User not found");
   }
+  await setSellerListingsHiddenInDB(id, isBanned);
   res.json({
     success: true,
     message: isBanned ? "User banned" : "User unbanned",

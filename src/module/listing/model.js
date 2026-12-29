@@ -16,6 +16,26 @@ const JOIN_CATEGORY = [
   { $set: { category: { $first: "$category" } } },
 ];
 
+// Only details that are safe to show publicly; never email, phone or address.
+const JOIN_SELLER = [
+  {
+    $lookup: {
+      from: "users",
+      localField: "sellerId",
+      foreignField: "_id",
+      pipeline: [
+        { $project: { name: 1, businessName: 1, profileImage: 1, createdAt: 1 } },
+      ],
+      as: "seller",
+    },
+  },
+  { $set: { seller: { $first: "$seller" } } },
+];
+
+// What the public can see and buy. Listings are hidden while their seller is
+// banned or suspended.
+const PUBLIC = { ...NOT_DELETED, status: "approved", isHidden: { $ne: true } };
+
 function listingCollection() {
   return getDB().collection("listings");
 }
@@ -46,11 +66,31 @@ export async function findListingsInDB(filter, { skip, limit, sort }) {
         { $skip: skip },
         { $limit: limit },
         ...JOIN_CATEGORY,
+        ...JOIN_SELLER,
       ])
       .toArray(),
     listingCollection().countDocuments(match),
   ]);
   return { listings, total };
+}
+
+export function findPublicListingsInDB(filter, options) {
+  return findListingsInDB({ ...filter, ...PUBLIC }, options);
+}
+
+export async function getPublicListingFromDB(_id) {
+  const [listing] = await listingCollection()
+    .aggregate([{ $match: { _id, ...PUBLIC } }, ...JOIN_CATEGORY, ...JOIN_SELLER])
+    .toArray();
+  return listing ?? null;
+}
+
+export function addListingViewInDB(_id) {
+  return listingCollection().updateOne({ _id, ...PUBLIC }, { $inc: { views: 1 } });
+}
+
+export function setSellerListingsHiddenInDB(sellerId, isHidden) {
+  return listingCollection().updateMany({ sellerId }, { $set: { isHidden } });
 }
 
 export function getListingFromDB(filter) {
