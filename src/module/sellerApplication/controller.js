@@ -1,4 +1,5 @@
 import { AppError } from "../../utils/AppError.js";
+import { assertNotDemoAccount } from "../../utils/demoAccounts.js";
 import { notify } from "../../utils/notify.js";
 import { getPagination, paginationMeta } from "../../utils/query.js";
 import { toObjectId, validateBody } from "../../utils/validate.js";
@@ -108,6 +109,10 @@ async function applyDecision(application) {
 export async function decideApplication(req, res) {
   const _id = toObjectId(req.params.id, "application ID");
   const { status, reason } = validateBody(req.body, DECISION_SCHEMA);
+  if (status === "approved") {
+    const { userId } = (await getApplicationByIdFromDB(_id)) ?? {};
+    await assertNotDemoAccount(userId);
+  }
 
   const application = await decideApplicationInDB(
     { _id },
@@ -135,6 +140,7 @@ export async function decideApplication(req, res) {
 export async function setSellerStatus(req, res) {
   const userId = toObjectId(req.params.userId, "user ID");
   const { status, reason } = validateBody(req.body, DECISION_SCHEMA);
+  if (status !== "approved") await assertNotDemoAccount(userId);
 
   const user = await updateUserInDB(userId, { sellerStatus: status }, { role: "seller" });
   if (!user) {

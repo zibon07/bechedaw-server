@@ -10,7 +10,7 @@ REST API for Bechedaw.com, a community marketplace for buying and selling pre-ow
 - Role-based access for buyers, sellers and admins, checked against the database on every request
 - JWTs issued by BetterAuth in the client and verified here through JWKS
 - Listings with search, filters, sorting, pagination and admin approval
-- Seller applications, approval, suspension and account bans
+- Seller applications, approval, suspension and account bans. The public demo accounts are protected from bans and role changes
 - Orders with a status history, delivery confirmation and refund requests
 - Stripe Checkout with prices read from the database, server-side verification, retry and refunds, and protection against double payment
 - One review per delivered order, with seller ratings

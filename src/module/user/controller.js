@@ -1,4 +1,5 @@
 import { AppError } from "../../utils/AppError.js";
+import { assertNotDemoAccount } from "../../utils/demoAccounts.js";
 import { notify } from "../../utils/notify.js";
 import {
   escapeRegex,
@@ -80,6 +81,8 @@ export async function setBanStatus(req, res) {
     isBanned: { type: "boolean", label: "Ban status" },
   });
 
+  if (isBanned) await assertNotDemoAccount(id);
+
   // Admins cannot be banned, which also stops an admin locking themselves out.
   const user = await updateUserInDB(id, { isBanned }, { role: { $ne: "admin" } });
   if (!user) {
@@ -98,6 +101,7 @@ export async function setBanStatus(req, res) {
 
 export async function promoteToSeller(req, res) {
   const id = toObjectId(req.params.id, "user ID");
+  await assertNotDemoAccount(id);
   const user = await updateUserInDB(
     id,
     { role: "seller", sellerStatus: "approved" },
