@@ -51,10 +51,24 @@ const INDEXES = {
   notifications: [{ key: { userId: 1, createdAt: -1 } }],
 };
 
+// BetterAuth also creates a unique email index. If it got there first, the same
+// index exists under another name, which is fine and must not stop the API.
+async function ensureIndex(collection, { key, ...options }) {
+  try {
+    await collection.createIndex(key, options);
+  } catch (error) {
+    if (error.codeName !== "IndexOptionsConflict") throw error;
+    const existing = (await collection.indexes()).find(
+      (index) => JSON.stringify(index.key) === JSON.stringify(key)
+    );
+    if (Boolean(existing?.unique) !== Boolean(options.unique)) throw error;
+  }
+}
+
 export async function createIndexes(db) {
   await Promise.all(
-    Object.entries(INDEXES).map(([collection, indexes]) =>
-      db.collection(collection).createIndexes(indexes)
+    Object.entries(INDEXES).flatMap(([name, indexes]) =>
+      indexes.map((index) => ensureIndex(db.collection(name), index))
     )
   );
 }
