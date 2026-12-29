@@ -1,0 +1,27 @@
+{
+  "name": "bechedaw-server",
+  "version": "1.0.0",
+  "description": "REST API for Bechedaw.com, a community marketplace for pre-owned goods",
+  "main": "server.js",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "lint": "eslint ."
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-import": "^2.32.0",
+    "globals": "^17.15.1",
+    "nodemon": "^3.1.15"
+  }
+}
