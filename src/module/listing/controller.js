@@ -106,6 +106,70 @@ async function assertActiveCategory(categoryId) {
   if (!category?.isActive) throw new AppError(400, "Please choose a valid category");
 }
 
+// Admin: every listing, whatever its status.
+export async function getAllListings(req, res) {
+  const pagination = getPagination(req.query);
+  const filter = buildListingFilter(req.query);
+  if (LISTING_STATUSES.includes(req.query.status)) filter.status = req.query.status;
+  if (queryString(req.query.sellerId)) {
+    filter.sellerId = toObjectId(req.query.sellerId, "seller ID");
+  }
+
+  const { listings, total } = await findListingsInDB(filter, {
+    ...pagination,
+    sort: getSort(req.query),
+  });
+  res.json({ success: true, data: listings, meta: paginationMeta(pagination, total) });
+}
+
+// Explains why a conditional update matched nothing.
+async function throwListingConflict(_id, message) {
+  if (await getListingFromDB({ _id })) throw new AppError(409, message);
+  throw new AppError(404, "Listing not found");
+}
+
+export async function reviewListing(req, res) {
+  const _id = toObjectId(req.params.id, "listing ID");
+  const { status, reason } = validateBody(req.body, {
+    status: { type: "enum", label: "Status", values: ["approved", "rejected"] },
+    reason: { type: "string", label: "Reason", max: 300, optional: true },
+  });
+
+  const listing = await updateListingInDB(
+    { _id, status: { $in: ["pending", "approved", "rejected"], $ne: status } },
+    {
+      status,
+      rejectionReason: status === "rejected" ? reason || null : null,
+      ...(status === "rejected" && { isFeatured: false }),
+    }
+  );
+  if (!listing) await throwListingConflict(_id, `This listing is already ${status} or sold`);
+  res.json({ success: true, message: `Listing ${status}`, data: listing });
+}
+
+export async function setFeatured(req, res) {
+  const _id = toObjectId(req.params.id, "listing ID");
+  const { isFeatured } = validateBody(req.body, {
+    isFeatured: { type: "boolean", label: "Featured status" },
+  });
+  const listing = await updateListingInDB({ _id, status: "approved" }, { isFeatured });
+  if (!listing) await throwListingConflict(_id, "Only approved listings can be featured");
+  res.json({
+    success: true,
+    message: isFeatured ? "Listing featured" : "Listing removed from featured",
+    data: listing,
+  });
+}
+
+export async function removeListing(req, res) {
+  const listing = await updateListingInDB(
+    { _id: toObjectId(req.params.id, "listing ID") },
+    { isDeleted: true, isFeatured: false }
+  );
+  if (!listing) throw new AppError(404, "Listing not found");
+  res.json({ success: true, message: "Listing removed" });
+}
+
 export async function createListing(req, res) {
   const data = validateBody(req.body, LISTING_SCHEMA);
   await assertActiveCategory(data.categoryId);
