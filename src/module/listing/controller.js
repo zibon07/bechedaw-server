@@ -40,11 +40,11 @@ const SORTS = {
   popular: { views: -1, _id: -1 },
 };
 
-function getSort(query) {
+export function getSort(query) {
   return Object.hasOwn(SORTS, query.sort) ? SORTS[query.sort] : SORTS.newest;
 }
 
-function buildListingFilter(query) {
+export function buildListingFilter(query) {
   const filter = {};
 
   // Every word must appear in the title or the description, in any order.
