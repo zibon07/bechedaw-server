@@ -137,6 +137,11 @@ function getDate(value) {
 
 export async function getAllOrders(req, res) {
   const filter = buildOrderFilter(req.query);
+  for (const field of ["buyerId", "sellerId"]) {
+    if (queryString(req.query[field])) {
+      filter[field] = toObjectId(req.query[field], "user ID");
+    }
+  }
 
   const search = queryString(req.query.search);
   if (/^[0-9a-fA-F]{24}$/.test(search)) {
@@ -169,8 +174,17 @@ function isBuyer(order, user) {
   return order.buyerId.equals(user._id);
 }
 
+// Suspended sellers lose access to their sales, just like the seller routes.
+function isApprovedSeller(user) {
+  return user.role === "seller" && user.sellerStatus === "approved";
+}
+
 function isSeller(order, user) {
-  return order.sellerId.equals(user._id) && order.paymentStatus !== "unpaid";
+  return (
+    isApprovedSeller(user) &&
+    order.sellerId.equals(user._id) &&
+    order.paymentStatus !== "unpaid"
+  );
 }
 
 export async function getOrderById(req, res) {
@@ -235,7 +249,10 @@ export async function shipOrder(req, res) {
 export async function deliverOrder(req, res) {
   const owned = {
     _id: toObjectId(req.params.id, "order ID"),
-    $or: [{ buyerId: req.user._id }, { sellerId: req.user._id }],
+    $or: [
+      { buyerId: req.user._id },
+      ...(isApprovedSeller(req.user) ? [{ sellerId: req.user._id }] : []),
+    ],
   };
   const order = await updateOrderInDB(
     { ...owned, status: "shipped" },
