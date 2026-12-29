@@ -2,7 +2,7 @@
 
 REST API for Bechedaw.com, a community marketplace for buying and selling pre-owned goods in Bangladesh. It handles listings, seller approval, orders, Stripe payments, reviews, analytics and the AI assistant.
 
-- **Live API:** added after deployment
+- **Live API:** https://bechedaw-market-api.vercel.app
 - **Client repository:** https://github.com/zibon07/bechedaw-client
 
 ## Features
