@@ -1,0 +1,31 @@
+import { getDB } from "../../config/db.js";
+
+function notificationCollection() {
+  return getDB().collection("notifications");
+}
+
+export function createNotificationInDB(data) {
+  return notificationCollection().insertOne({
+    ...data,
+    isRead: false,
+    createdAt: new Date(),
+  });
+}
+
+export async function findNotificationsInDB(userId, { skip, limit }) {
+  const [notifications, total, unread] = await Promise.all([
+    notificationCollection()
+      .find({ userId })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .toArray(),
+    notificationCollection().countDocuments({ userId }),
+    notificationCollection().countDocuments({ userId, isRead: false }),
+  ]);
+  return { notifications, total, unread };
+}
+
+export function markNotificationsReadInDB(filter) {
+  return notificationCollection().updateMany(filter, { $set: { isRead: true } });
+}

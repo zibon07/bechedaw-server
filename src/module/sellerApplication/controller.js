@@ -1,4 +1,5 @@
 import { AppError } from "../../utils/AppError.js";
+import { notify } from "../../utils/notify.js";
 import { getPagination, paginationMeta } from "../../utils/query.js";
 import { toObjectId, validateBody } from "../../utils/validate.js";
 import { setSellerListingsHiddenInDB } from "../listing/model.js";
@@ -27,6 +28,23 @@ const DECISION_SCHEMA = {
   status: { type: "enum", label: "Status", values: ["approved", "rejected"] },
   reason: { type: "string", label: "Reason", max: 300, optional: true },
 };
+
+function notifyDecision(userId, status, reason) {
+  return notify(
+    userId,
+    status === "approved"
+      ? {
+          title: "You are now an approved seller",
+          message: "You can start creating listings from your seller dashboard.",
+          link: "/dashboard/seller",
+        }
+      : {
+          title: "Your seller request was not approved",
+          message: reason ? `Reason: ${reason}` : "You can update your details and apply again.",
+          link: "/dashboard",
+        }
+  );
+}
 
 export async function createApplication(req, res) {
   const { _id: userId, role, sellerStatus } = req.user;
@@ -109,6 +127,7 @@ export async function decideApplication(req, res) {
     await reopenApplicationInDB(_id);
     throw error;
   }
+  await notifyDecision(application.userId, status, reason);
   res.json({ success: true, message: `Application ${status}`, data: application });
 }
 
@@ -128,6 +147,7 @@ export async function setSellerStatus(req, res) {
     decideApplicationInDB({ userId }, { status, reason, reviewedBy: req.user._id }),
     setSellerListingsHiddenInDB(userId, status !== "approved" || user.isBanned === true),
   ]);
+  await notifyDecision(userId, status, reason);
   res.json({
     success: true,
     message: status === "approved" ? "Seller approved" : "Seller access removed",

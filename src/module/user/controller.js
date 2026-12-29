@@ -1,4 +1,5 @@
 import { AppError } from "../../utils/AppError.js";
+import { notify } from "../../utils/notify.js";
 import {
   escapeRegex,
   getPagination,
@@ -112,5 +113,10 @@ export async function promoteToSeller(req, res) {
     { userId: id },
     { status: "approved", reviewedBy: req.user._id }
   );
+  await notify(id, {
+    title: "You are now an approved seller",
+    message: "An admin upgraded your account. You can start creating listings.",
+    link: "/dashboard/seller",
+  });
   res.json({ success: true, message: "User promoted to seller", data: user });
 }

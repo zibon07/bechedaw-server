@@ -1,4 +1,5 @@
 import { AppError } from "../../utils/AppError.js";
+import { notify } from "../../utils/notify.js";
 import {
   escapeRegex,
   getPagination,
@@ -144,6 +145,14 @@ export async function reviewListing(req, res) {
     }
   );
   if (!listing) await throwListingConflict(_id, `This listing is already ${status} or sold`);
+  await notify(listing.sellerId, {
+    title: `Listing ${status}`,
+    message:
+      status === "approved"
+        ? `"${listing.title}" is now live on the marketplace.`
+        : `"${listing.title}" was not approved.${reason ? ` Reason: ${reason}` : ""}`,
+    link: "/dashboard/seller/listings",
+  });
   res.json({ success: true, message: `Listing ${status}`, data: listing });
 }
 
