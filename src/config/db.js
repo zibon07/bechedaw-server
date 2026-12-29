@@ -44,3 +44,11 @@ export function getDB() {
   }
   return database;
 }
+
+// For scripts. The server keeps its connection open.
+export async function closeDB() {
+  await client?.close();
+  client = undefined;
+  database = undefined;
+  connectionPromise = undefined;
+}
